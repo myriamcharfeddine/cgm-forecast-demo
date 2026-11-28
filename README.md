@@ -13,7 +13,7 @@ The forecasting architecture is **SSM-CGM-Stream** ( Extension of the work from 
 
 Also at 1024 px wide (`docs/screenshot_tablet.png`) and 390 px phone width (`docs/screenshot_phone.png`).
 
-## Quickstart
+## How to run it 
 
 With Docker (the image uses CPU-only PyTorch):
 
