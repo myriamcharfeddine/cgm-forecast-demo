@@ -48,6 +48,7 @@ scripts/make_golden_gpu.py              <- demo_audit/scripts/make_golden_gpu.py
 scripts/test_preprocess_parity.py       <- demo_audit/scripts/test_preprocess_parity.py
 scripts/bench_cpu.py                    <- demo_audit/scripts/bench_cpu.py
 scripts/check_public_tree.py            <- demo_audit/scripts/check_public_tree.py
+scripts/verify_bundle.py                <- (new)
 
 # Leak gate wiring
 .pre-commit-config.yaml                 <- demo_audit/ci/pre-commit-config.yaml
