@@ -377,9 +377,9 @@ function drawChart(series, res) {
         line: { color: c.faint, width: 1, dash: "dot" } },
     ],
     annotations: [
-      { x: anchorTs, y: 1, xref: "x", yref: "paper", yanchor: "bottom", xanchor: "right", text: "Now",
+      { x: anchorTs, y: 1, xref: "x", yref: "paper", yanchor: "bottom", xanchor: "right", xshift: -4, text: "Now",
         showarrow: false, font: { color: c.muted, size: 11 } },
-      { x: formatWallClock(anchorMin + 32), y: 1, xref: "x", yref: "paper", yanchor: "bottom", text: "Forecast",
+      { x: anchorTs, y: 1, xref: "x", yref: "paper", yanchor: "bottom", xanchor: "left", xshift: 4, text: "Forecast",
         showarrow: false, font: { color: c.muted, size: 11 } },
     ],
   };
@@ -445,7 +445,31 @@ async function onForecast() {
   }
 }
 
+// Controls are always open on wider screens and become an accordion on phones.
+const wide = window.matchMedia("(min-width: 700px)");
+function syncAccordion() {
+  document.querySelectorAll(".acc").forEach((d) => {
+    d.open = wide.matches;
+    d.querySelector("summary").tabIndex = wide.matches ? -1 : 0;
+  });
+}
+function updateSummaries() {
+  const src = selectedSource();
+  const ex = examples.find((e) => e.id === src);
+  $("data-summary").textContent = ex ? `${ex.title} (synthetic)` : src === "csv" ? "CSV upload" : "";
+  $("profile-summary").textContent = $("use-profile").checked ? "On, five fields" : "Off";
+}
+
 async function init() {
+  syncAccordion();
+  wide.addEventListener("change", syncAccordion);
+  document.querySelectorAll(".acc > summary").forEach((s) =>
+    s.addEventListener("click", (ev) => { if (wide.matches) ev.preventDefault(); }));
+  // Redraw the chart with the new colours when the system switches between light and dark.
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (lastDrawn) drawChart(lastDrawn.series, lastDrawn.res);
+  });
+  document.addEventListener("change", updateSummaries);
   const data = await (await fetch("/v1/examples")).json();
   examples = data.examples;
   renderExamples(data.label);
@@ -459,6 +483,7 @@ async function init() {
   $("go").addEventListener("click", onForecast);
   const first = document.querySelector('input[name="source"]');
   first.checked = true;
+  updateSummaries();
   onSourceChange();          // show the first example's forecast on arrival
 }
 
