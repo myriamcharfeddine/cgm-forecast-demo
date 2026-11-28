@@ -24,14 +24,20 @@ docker run --rm -p 127.0.0.1:8000:8000 cgm-forecast-demo
 ```
 
 Without Docker (Python 3.11):
-
+Mac or Linux:
 ```bash
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/uvicorn demo.app:app --port 8000
 .venv/bin/python -m pytest -q          # run the tests
 ```
-
+Windows (PowerShell):
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn demo.app:app --port 8000
+```
 ## API
 
 | Endpoint | What it returns |
