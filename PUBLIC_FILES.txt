@@ -47,6 +47,8 @@ scripts/test_preprocess_parity.py       <- demo_audit/scripts/test_preprocess_pa
 scripts/bench_cpu.py                    <- demo_audit/scripts/bench_cpu.py
 scripts/check_public_tree.py            <- demo_audit/scripts/check_public_tree.py
 scripts/verify_bundle.py                <- (new)
+scripts/make_examples.py                <- (new)
+demo/examples.json                      <- (new)
 
 # Leak gate wiring
 .pre-commit-config.yaml                 <- demo_audit/ci/pre-commit-config.yaml
