@@ -1,7 +1,7 @@
 // Page logic for the glucose forecast demo.
 // The forecasting architecture is SSM-CGM-Stream by Shakson Isaac (Isaac, Collin and
 // Patel, arXiv:2510.04386). Research prototype, not medical advice, never an alert.
-// The page draws no threshold lines and does not colour or flag low values.
+// The page draws no threshold lines and never colours or flags any glucose value.
 "use strict";
 
 const BIN_MIN = 5;
@@ -27,13 +27,11 @@ function formatWallClock(minutes) {
   return new Date(minutes * 60000).toISOString().slice(0, 19);
 }
 
-function showErrors(messages) {
-  const box = $("errors");
-  if (!messages.length) { box.hidden = true; box.innerHTML = ""; return; }
-  box.hidden = false;
-  box.innerHTML = "<strong>The forecast was not run:</strong><ul></ul>";
-  const ul = box.querySelector("ul");
-  for (const msg of messages) { const li = document.createElement("li"); li.textContent = msg; ul.appendChild(li); }
+// ---------------------------------------------------------------- inputs
+
+function selectedSource() {
+  const r = document.querySelector('input[name="source"]:checked');
+  return r ? r.value : null;
 }
 
 function parseCsv(text, hours) {
@@ -46,14 +44,14 @@ function parseCsv(text, hours) {
   lines.slice(1).forEach((line, i) => {
     const cells = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
     const t = parseWallClock(cells[it] || "");
-    if (!t) throw new Error(`Row ${i + 2}: timestamp is not an ISO date and time.`);
+    if (!t) throw new Error(`Row ${i + 2}: the timestamp is not an ISO date and time.`);
     if (t.seconds !== 0 || t.minutes % BIN_MIN !== 0) {
       throw new Error(`Row ${i + 2}: timestamps must sit on the 5 minute grid (minutes divisible by 5).`);
     }
     if (rows.has(t.minutes)) throw new Error(`Row ${i + 2}: duplicate timestamp.`);
     const raw = cells[ig];
     const v = raw === undefined || raw === "" || /^(na|nan|null)$/i.test(raw) ? null : Number(raw);
-    if (v !== null && !Number.isFinite(v)) throw new Error(`Row ${i + 2}: glucose_mgdl is not a number.`);
+    if (v !== null && !Number.isFinite(v)) throw new Error(`Row ${i + 2}: the glucose value is not a number.`);
     rows.set(t.minutes, v);
   });
   const present = [...rows].filter(([, v]) => v !== null).map(([t]) => t).sort((a, b) => a - b);
@@ -68,12 +66,13 @@ function parseCsv(text, hours) {
 }
 
 function currentSeries() {
-  const src = $("source").value;
+  const src = selectedSource();
   if (src === "csv") {
     if (!csvSeries) throw new Error("Choose a CSV file first.");
     return csvSeries;
   }
   const ex = examples.find((e) => e.id === src);
+  if (!ex) throw new Error("Choose an example or upload a CSV.");
   return { start: ex.start, values: ex.glucose_mgdl };
 }
 
@@ -83,7 +82,7 @@ function readProfile() {
   for (const f of PROFILE_FIELDS) {
     const el = $(f);
     if (el.tagName === "SELECT") { p[f] = el.value; continue; }
-    if (el.value === "") throw new Error("Fill in all five profile fields, or untick Use a profile.");
+    if (el.value === "") throw new Error("Fill in all five profile fields, or switch the profile off.");
     p[f] = Number(el.value);
   }
   return p;
@@ -93,13 +92,25 @@ function fillProfile(profile) {
   for (const f of PROFILE_FIELDS) $(f).value = profile[f];
 }
 
+function renderExamples() {
+  const box = $("examples");
+  box.innerHTML = "";
+  for (const e of examples) {
+    const label = document.createElement("label");
+    label.className = "option";
+    label.innerHTML = `<input type="radio" name="source" class="sr-only">
+      <span class="option-body"><span class="option-title"></span><span class="option-desc"></span></span>`;
+    label.querySelector("input").value = e.id;
+    label.querySelector(".option-title").textContent = e.title;
+    label.querySelector(".option-desc").textContent = e.description;
+    box.appendChild(label);
+  }
+}
+
 function onSourceChange() {
-  const src = $("source").value;
+  const src = selectedSource();
   const ex = examples.find((e) => e.id === src);
   $("csv-box").hidden = src !== "csv";
-  $("synthetic-label").hidden = !ex;
-  $("synthetic-label").textContent = ex ? ex.label : "";
-  $("example-description").textContent = ex ? ex.description : "";
   if (ex) fillProfile(ex.profile);
 }
 
@@ -116,35 +127,39 @@ async function onCsvChosen() {
   } catch (err) { showErrors([err.message]); }
 }
 
+// ---------------------------------------------------------------- results
+
+function showErrors(messages) {
+  const box = $("errors");
+  if (!messages.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = "<strong>The forecast was not run.</strong><ul></ul>";
+  const ul = box.querySelector("ul");
+  for (const msg of messages) { const li = document.createElement("li"); li.textContent = msg; ul.appendChild(li); }
+}
+
 function drawChart(series, res) {
   const histX = series.values.map((_, i) =>
     formatWallClock(parseWallClock(series.start).minutes + i * BIN_MIN));
-  const anchor = [res.last_observed.timestamp];
-  const fx = anchor.concat(res.timestamps);
+  const fx = [res.last_observed.timestamp].concat(res.timestamps);
   const g0 = [res.last_observed.glucose_mgdl];
-  const band = BAND_LABEL[res.input_mode];
-  const traces = [
-    { x: histX, y: series.values, name: "Measured glucose (history)", mode: "lines",
-      line: { color: "#3a3a40", width: 1.6 }, connectgaps: false },
-    { x: fx, y: g0.concat(res.q10), name: "q10", mode: "lines", line: { width: 0 },
-      showlegend: false, hoverinfo: "skip" },
-    { x: fx, y: g0.concat(res.q90), name: band, mode: "lines", fill: "tonexty",
-      fillcolor: "rgba(47,93,138,0.18)", line: { width: 0 } },
-    { x: fx, y: g0.concat(res.q50), name: "Forecast (q50)", mode: "lines",
-      line: { color: "#2f5d8a", width: 2.4 } },
-    { x: fx, y: g0.concat(res.persistence), name: "Persistence (last value carried forward)", mode: "lines",
-      line: { color: "#7a7a85", width: 1.6, dash: "dash" } },
-  ];
-  // Open on the last 6 hours plus the forecast; double-click the chart to see the whole history.
   const anchorMin = parseWallClock(res.last_observed.timestamp).minutes;
+  const traces = [
+    { x: histX, y: series.values, name: "Measured glucose", mode: "lines", line: { color: "#2b2f36", width: 1.6 } },
+    { x: fx, y: g0.concat(res.q10), mode: "lines", line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
+    { x: fx, y: g0.concat(res.q90), name: BAND_LABEL[res.input_mode], mode: "lines", fill: "tonexty",
+      fillcolor: "rgba(47,98,163,0.18)", line: { width: 0 } },
+    { x: fx, y: g0.concat(res.q50), name: "Forecast (median)", mode: "lines", line: { color: "#2f62a3", width: 2.4 } },
+    { x: fx, y: g0.concat(res.persistence), name: "Persistence", mode: "lines",
+      line: { color: "#9aa0aa", width: 1.6, dash: "dash" } },
+  ];
   const layout = {
-    margin: { t: 10, r: 10, b: 40, l: 55 }, hovermode: "x unified",
-    xaxis: { title: "Local time (double-click to show the whole history)", type: "date",
-             range: [formatWallClock(Math.max(parseWallClock(series.start).minutes, anchorMin - 360)),
-                     formatWallClock(anchorMin + 65)] },
-    yaxis: { title: "Glucose (mg/dL)", rangemode: "normal" },
-    legend: { orientation: "h", y: -0.18 },
+    margin: { t: 10, r: 10, b: 40, l: 55 }, hovermode: "x unified", showlegend: false,
+    xaxis: { type: "date", range: [formatWallClock(Math.max(parseWallClock(series.start).minutes, anchorMin - 360)),
+                                   formatWallClock(anchorMin + 65)] },
+    yaxis: { title: "mg/dL" },
   };
+  $("chart-empty").hidden = true;
   Plotly.react("chart", traces, layout, { responsive: true, displaylogo: false });
 }
 
@@ -160,20 +175,8 @@ async function onForecast() {
                                              body: JSON.stringify(body) });
     const res = await r.json();
     if (!r.ok) { showErrors(Array.isArray(res.detail) ? res.detail : [String(res.detail)]); return; }
-    const filled = $("filled");
-    filled.hidden = false;
-    filled.innerHTML = "<span></span><details><summary>Show the channel names</summary><p></p></details>";
-    filled.querySelector("span").textContent = `Only glucose is measured here. ${res.filled_channels.length} other ` +
-      "channels (heart rate, respiratory rate, oxygen saturation, stress, sleep stages, activity and steps, " +
-      "calories, CGM sample count) are filled with typical values from training.";
-    filled.querySelector("p").textContent = res.filled_channels.join(", ");
-    const warn = $("warnings");
-    warn.innerHTML = "";
-    warn.hidden = !res.warnings.length;
-    for (const w of res.warnings) { const li = document.createElement("li"); li.textContent = w; warn.appendChild(li); }
     $("notice").textContent = res.notice;
-    $("meta").textContent = `Input mode: ${res.input_mode === "glucose_plus_profile" ? "glucose + five-field profile" : "glucose only"}. ` +
-      `History: ${res.history_hours} hours. Model version: ${res.model_version}.`;
+    $("channels-line").hidden = false;
     drawChart(series, res);
   } catch (err) {
     showErrors(["The forecast service did not answer: " + err.message]);
@@ -183,14 +186,14 @@ async function onForecast() {
 async function init() {
   const data = await (await fetch("/v1/examples")).json();
   examples = data.examples;
-  const sel = $("source");
-  for (const e of examples) sel.add(new Option(`Example: ${e.title} (synthetic)`, e.id));
-  sel.add(new Option("Upload a CSV", "csv"));
-  sel.addEventListener("change", onSourceChange);
+  renderExamples();
+  document.querySelectorAll('input[name="source"]').forEach((r) => r.addEventListener("change", onSourceChange));
   $("csv").addEventListener("change", onCsvChosen);
   $("hours").addEventListener("change", onCsvChosen);
   $("use-profile").addEventListener("change", () => { $("profile").disabled = !$("use-profile").checked; });
   $("go").addEventListener("click", onForecast);
+  const first = document.querySelector('input[name="source"]');
+  first.checked = true;
   onSourceChange();
 }
 
