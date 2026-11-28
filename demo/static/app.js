@@ -92,18 +92,33 @@ function fillProfile(profile) {
   for (const f of PROFILE_FIELDS) $(f).value = profile[f];
 }
 
-function renderExamples() {
+// A tiny line drawing of a trace (decorative; the card text carries the meaning).
+function sparkline(values, width = 72, height = 30) {
+  const ys = values.filter((v) => v !== null);
+  const lo = Math.min(...ys), hi = Math.max(...ys), span = Math.max(hi - lo, 1);
+  const step = width / (values.length - 1);
+  const pts = values.map((v, i) => v === null ? null
+    : `${(i * step).toFixed(1)},${(height - 2 - ((v - lo) / span) * (height - 4)).toFixed(1)}`).filter(Boolean);
+  return `<svg class="spark" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true"
+    focusable="false"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.5"
+    stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+function renderExamples(label) {
+  $("synthetic-note").textContent = label;
   const box = $("examples");
   box.innerHTML = "";
   for (const e of examples) {
-    const label = document.createElement("label");
-    label.className = "option";
-    label.innerHTML = `<input type="radio" name="source" class="sr-only">
-      <span class="option-body"><span class="option-title"></span><span class="option-desc"></span></span>`;
-    label.querySelector("input").value = e.id;
-    label.querySelector(".option-title").textContent = e.title;
-    label.querySelector(".option-desc").textContent = e.description;
-    box.appendChild(label);
+    const card = document.createElement("label");
+    card.className = "option";
+    card.innerHTML = `<input type="radio" name="source" class="sr-only">${sparkline(e.glucose_mgdl)}
+      <span class="option-body"><span class="option-title"><span class="t"></span><span class="tag">Synthetic</span></span>
+      <span class="option-desc"></span><span class="sr-only"></span></span>`;
+    card.querySelector("input").value = e.id;
+    card.querySelector(".t").textContent = e.title;
+    card.querySelector(".option-desc").textContent = e.description;
+    card.querySelector(".option-body > .sr-only").textContent = e.label;
+    box.appendChild(card);
   }
 }
 
@@ -186,7 +201,7 @@ async function onForecast() {
 async function init() {
   const data = await (await fetch("/v1/examples")).json();
   examples = data.examples;
-  renderExamples();
+  renderExamples(data.label);
   document.querySelectorAll('input[name="source"]').forEach((r) => r.addEventListener("change", onSourceChange));
   $("csv").addEventListener("change", onCsvChosen);
   $("hours").addEventListener("change", onCsvChosen);

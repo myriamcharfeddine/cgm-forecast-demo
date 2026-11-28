@@ -35,9 +35,13 @@
       <details class="acc" id="acc-data" open>
         <summary><h2>Data</h2><span class="acc-hint" id="data-summary"></span></summary>
         <div class="acc-body">
+          <p class="synthetic-note" id="synthetic-note"></p>
           <div class="example-list" id="examples" role="radiogroup" aria-label="Glucose history"></div>
           <label class="option upload-option">
             <input type="radio" name="source" value="csv" class="sr-only">
+            <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true" focusable="false">
+              <path d="M36 21V7m0 0l-6 6m6-6l6 6M24 24h24" fill="none" stroke="currentColor" stroke-width="1.6"
+                    stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="option-body">
               <span class="option-title">Upload a CSV</span>
               <span class="option-desc">Columns <code>timestamp,glucose_mgdl</code>, mg/dL, 5 minute spacing</span>
