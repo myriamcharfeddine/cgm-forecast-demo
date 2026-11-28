@@ -57,6 +57,7 @@ docs/screenshot_phone.png               <- (new)
 .pre-commit-config.yaml                 <- demo_audit/ci/pre-commit-config.yaml
 .githooks/pre-commit                    <- demo_audit/ci/pre-commit
 .gitignore                              <- demo_audit/ci/public.gitignore
+.github/workflows/ci.yml                <- (new)
 
 # Added during the build (not yet written): app and packaging
 demo/*.py                               <- (new)

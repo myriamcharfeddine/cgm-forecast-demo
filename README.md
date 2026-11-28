@@ -1,5 +1,7 @@
 # Glucose forecast demo (SSM-CGM-Stream)
 
+![CI](https://github.com/myriamcharfeddine/cgm-forecast-demo/actions/workflows/ci.yml/badge.svg)
+
 This repository is private and shared with reviewers only. Do not redistribute it.
 
 A small web demo of a 60 minute glucose forecaster from a master's thesis. You pick a synthetic example or upload a CSV of continuous glucose monitor (CGM) readings, optionally give a five-field profile, and get a forecast band (q10, q50, q90) next to a persistence baseline. A FastAPI service runs the model on CPU from a slim copy of the trained checkpoint, and the whole demo ships as one Docker image.
@@ -134,6 +136,24 @@ The thesis Table 4.1 reports MAE 10.02, 60 min MAE 14.43 and 79.3% coverage. Tho
 
 - The standalone preprocessing matches the original pipeline exactly.
 - The CPU scan matches a GPU golden file made with the thesis kernel within 0.05 mg/dL on synthetic inputs. On real data the bound is 0.1 mg/dL.
+
+## CI
+
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main`, on pull requests and on demand. It has three jobs, uses no secrets, has read-only permissions, and pushes or uploads nothing:
+
+- **Leak check** runs `scripts/check_public_tree.py`, the same check as the git hook. Any finding fails the run.
+- **Tests** installs the dependencies exactly as the Dockerfile does (CPU-only torch, the pinned requirements) and runs the pytest suite.
+- **Docker** builds the image without pushing it, starts the container, waits for `/health`, sends the first synthetic example to `/v1/forecast`, and checks the response shape. The container is always removed afterwards.
+
+The same checks locally:
+
+```bash
+python scripts/check_public_tree.py --root .
+python -m pytest -ra -q
+docker build -t cgm-forecast-demo:ci .
+```
+
+The repository is private, so the CI badge only shows for signed-in reviewers with access.
 
 ## Repository layout
 

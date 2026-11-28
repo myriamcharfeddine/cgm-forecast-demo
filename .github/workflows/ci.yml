@@ -1,0 +1,111 @@
+# CI for the SSM-CGM-Stream glucose forecast demo (private repository).
+# The forecasting architecture is SSM-CGM-Stream by Shakson Isaac (Isaac, Collin
+# and Patel, arXiv:2510.04386).
+#
+# Three jobs: the leak check, the test suite, and a Docker build with a smoke test.
+# No secrets, no registry login, no image push, no uploaded artifacts.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  leak-check:
+    name: Leak check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Check the tree against PUBLIC_FILES.txt
+        run: python scripts/check_public_tree.py --root .
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies (same commands as the Dockerfile)
+        run: |
+          pip install torch==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Run pytest
+        run: python -m pytest -ra -q
+
+  docker:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOCKER_BUILD_SUMMARY: "false"
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the image (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: cgm-forecast-demo:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the container
+        run: docker run -d --name cgm-ci -p 127.0.0.1:8000:8000 cgm-forecast-demo:ci
+      - name: Wait for the health route (up to 60 s)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/health; then echo; echo "healthy after ${i} s"; exit 0; fi
+            sleep 1
+          done
+          echo "the health route did not answer within 60 s"
+          exit 1
+      - name: Forecast the first example
+        run: |
+          python3 - <<'EOF'
+          import json, urllib.request
+          example = json.load(open("demo/examples.json"))["examples"][0]
+          body = {k: example[k] for k in ("start", "interval_minutes", "glucose_mgdl", "profile")}
+          req = urllib.request.Request("http://127.0.0.1:8000/v1/forecast", data=json.dumps(body).encode(),
+                                       headers={"content-type": "application/json"})
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              assert resp.status == 200, resp.status
+              out = json.load(resp)
+          # Same shape the tests assert: 12 steps from 5 to 60 minutes, three ordered quantiles.
+          assert out["minutes"] == list(range(5, 65, 5)), out["minutes"]
+          for key in ("q10", "q50", "q90", "persistence", "timestamps"):
+              assert len(out[key]) == 12, key
+          assert all(lo <= mid <= hi for lo, mid, hi in zip(out["q10"], out["q50"], out["q90"]))
+          print(f"HTTP 200, input_mode={out['input_mode']}, 12 steps, quantiles ordered")
+          EOF
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs cgm-ci || true
+      - name: Stop and remove the container
+        if: always()
+        run: docker rm -f cgm-ci || true
