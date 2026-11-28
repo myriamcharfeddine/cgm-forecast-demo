@@ -1,0 +1,22 @@
+{
+  "file": "bundle.pt",
+  "sha256": "8c40856a6867edab7c63bc7afac92f00dd4aa0ff317fe8af5b50daa3d44b5145",
+  "size_bytes": 2275941,
+  "source_size_bytes": 6841715,
+  "n_tensors": 94,
+  "n_params": 558898,
+  "weights_identical_to_source": true,
+  "path_like_strings": 0,
+  "architecture": "SSM-CGM-Stream (Isaac, Collin and Patel, arXiv:2510.04386)",
+  "source_checkpoint_sha256": "6fe57c24042f7b0e30ac9d0090c9aab939d7aedead751c983df6c55c6dabae05",
+  "source_epoch": 5,
+  "original_scan_mode": "mamba",
+  "dropped_keys": [
+    "config",
+    "epoch",
+    "metrics",
+    "optimizer_state_dict",
+    "scaler_state_dict",
+    "train_config"
+  ]
+}

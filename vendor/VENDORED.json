@@ -1,0 +1,51 @@
+{
+  "upstream": "SSM-CGM-Stream (Isaac, Collin and Patel, arXiv:2510.04386)",
+  "source_commit": "dc31b383209255969d6ec4339b63ba5719f9003c",
+  "modified": false,
+  "files": {
+    "vendor/ssmcgm/__init__.py": {
+      "source": "ssmcgm/__init__.py",
+      "sha256": "fe66a71242fa044893683d0303d1259ca5e3d959d841ef18796d1d45739454bd"
+    },
+    "vendor/ssmcgm/data/__init__.py": {
+      "source": "ssmcgm/data/__init__.py",
+      "sha256": "b05d578a77480931bac7b20ecd7db2c8cc61a4ffe794e24d64627d4d43318010"
+    },
+    "vendor/ssmcgm/data/aireadi.py": {
+      "source": "ssmcgm/data/aireadi.py",
+      "sha256": "342fe3389b2bb222b4b2912ea9dae195df944aa0ad7ddd4599ccf4b89d7a1847"
+    },
+    "vendor/ssmcgm/models/__init__.py": {
+      "source": "ssmcgm/models/__init__.py",
+      "sha256": "5bf0026f51769df2e08423234f90c6362ed5a87f4d8fdf85a277b50bd6fd8146"
+    },
+    "vendor/ssmcgm/models/aireadi_stream.py": {
+      "source": "ssmcgm/models/aireadi_stream.py",
+      "sha256": "b1552d7509688a5a016d8b50e54e692b575f3783a1c682cebd77d23888256a83"
+    },
+    "vendor/ssmcgm/stream/__init__.py": {
+      "source": "ssmcgm/stream/__init__.py",
+      "sha256": "0478e02f171fdb26075e31ff8575a0b765008d1087a47e20c40e2f14b613438d"
+    },
+    "vendor/ssmcgm/stream/decoder.py": {
+      "source": "ssmcgm/stream/decoder.py",
+      "sha256": "cf04982b7e4f02f1c43d21faeabd22ebd261004b067a90c00deb4d0e7aeef635"
+    },
+    "vendor/ssmcgm/stream/fusion.py": {
+      "source": "ssmcgm/stream/fusion.py",
+      "sha256": "de01f476efa7340452d3872f722fd9323af37311863b2c9b8e16e9cce6ad3ce4"
+    },
+    "vendor/ssmcgm/stream/ssm.py": {
+      "source": "ssmcgm/stream/ssm.py",
+      "sha256": "17e543f09412effab052476661f9d23e123b6b22585b8a0163d8c690f31aa602"
+    },
+    "vendor/ssmcgm/stream/state.py": {
+      "source": "ssmcgm/stream/state.py",
+      "sha256": "86e18e047883d8919df0ec9728400125c986fb37c97b1d12e60fd34e0560e020"
+    },
+    "vendor/ssmcgm/stream/static.py": {
+      "source": "ssmcgm/stream/static.py",
+      "sha256": "e83c1a2cb0aa6df5bf5b35c6be79b409726f16fbcc0be62c70b4fa4e9c717e30"
+    }
+  }
+}

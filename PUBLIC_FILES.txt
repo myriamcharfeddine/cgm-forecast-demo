@@ -1,0 +1,65 @@
+# Allowlist for the public SSM-CGM-Stream demo repository.
+#
+# Format:  <path in the public repo>  <-  <source path in this private repo>
+# A source of "(new)" means the file is written fresh in the public repo and has
+# no counterpart here. Data-like files (.json .npz .pt .csv ...) must be exact
+# paths. The public repo is built by copying these files into an empty folder
+# with a fresh git history (build_public_tree.py), never by deleting files here.
+# check_public_tree.py rejects any file in the public tree that is not listed.
+
+# Licence and attribution (keep: Harvard licence, Shakson Isaac attribution)
+LICENSE                                 <- LICENSE
+NOTICE.md                               <- (new)
+README.md                               <- (new)
+PUBLIC_FILES.txt                        <- demo_audit/PUBLIC_FILES.txt
+
+# Vendored inference subset of ssmcgm, copied unchanged (sha256 recorded at build)
+vendor/ssmcgm/__init__.py               <- ssmcgm/__init__.py
+vendor/ssmcgm/data/__init__.py          <- ssmcgm/data/__init__.py
+vendor/ssmcgm/data/aireadi.py           <- ssmcgm/data/aireadi.py
+vendor/ssmcgm/models/__init__.py        <- ssmcgm/models/__init__.py
+vendor/ssmcgm/models/aireadi_stream.py  <- ssmcgm/models/aireadi_stream.py
+vendor/ssmcgm/stream/__init__.py        <- ssmcgm/stream/__init__.py
+vendor/ssmcgm/stream/decoder.py         <- ssmcgm/stream/decoder.py
+vendor/ssmcgm/stream/fusion.py          <- ssmcgm/stream/fusion.py
+vendor/ssmcgm/stream/ssm.py             <- ssmcgm/stream/ssm.py
+vendor/ssmcgm/stream/state.py           <- ssmcgm/stream/state.py
+vendor/ssmcgm/stream/static.py          <- ssmcgm/stream/static.py
+vendor/VENDORED.json                    <- (new)
+
+# Slim model bundle (weights + feature_spec + preprocessor + model_config only)
+artifacts/bundle.pt                     <- demo_audit/artifacts/bundle.pt
+artifacts/bundle.json                   <- demo_audit/artifacts/bundle.json
+# Synthetic-only GPU golden file for the CPU parity test
+artifacts/golden.npz                    <- demo_audit/artifacts/golden.npz
+
+# Demo prototype modules (inference, preprocessing, synthetic traces)
+scripts/demo_proto/__init__.py          <- demo_audit/scripts/demo_proto/__init__.py
+scripts/demo_proto/model_io.py          <- demo_audit/scripts/demo_proto/model_io.py
+scripts/demo_proto/preprocess.py        <- demo_audit/scripts/demo_proto/preprocess.py
+scripts/demo_proto/synthetic.py         <- demo_audit/scripts/demo_proto/synthetic.py
+
+# Checks that use synthetic inputs only
+scripts/smoke_cpu.py                    <- demo_audit/scripts/smoke_cpu.py
+scripts/check_scan_equivalence.py       <- demo_audit/scripts/check_scan_equivalence.py
+scripts/check_quantiles_synthetic.py    <- demo_audit/scripts/check_quantiles_synthetic.py
+scripts/compare_golden_cpu.py           <- demo_audit/scripts/compare_golden_cpu.py
+scripts/make_golden_gpu.py              <- demo_audit/scripts/make_golden_gpu.py
+scripts/test_preprocess_parity.py       <- demo_audit/scripts/test_preprocess_parity.py
+scripts/bench_cpu.py                    <- demo_audit/scripts/bench_cpu.py
+scripts/check_public_tree.py            <- demo_audit/scripts/check_public_tree.py
+
+# Leak gate wiring
+.pre-commit-config.yaml                 <- demo_audit/ci/pre-commit-config.yaml
+.githooks/pre-commit                    <- demo_audit/ci/pre-commit
+.gitignore                              <- demo_audit/ci/public.gitignore
+
+# Added during the build (not yet written): app and packaging
+demo/*.py                               <- (new)
+demo/static/*.html                      <- (new)
+demo/static/*.js                        <- (new)
+demo/static/*.css                       <- (new)
+tests/*.py                              <- (new)
+requirements.txt                        <- (new)
+Dockerfile                              <- (new)
+.dockerignore                           <- (new)

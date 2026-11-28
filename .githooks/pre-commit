@@ -1,0 +1,8 @@
+#!/bin/sh
+# Plain git hook alternative to pre-commit: git config core.hooksPath .githooks
+# Checks the staged tree (not the working directory) so unstaged files cannot slip through.
+set -e
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index -a --prefix="$tmp/"
+python "$tmp/scripts/check_public_tree.py" --root "$tmp"

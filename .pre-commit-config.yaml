@@ -1,0 +1,10 @@
+# Runs the AI-READI leak gate on every commit (pip install pre-commit; pre-commit install).
+repos:
+  - repo: local
+    hooks:
+      - id: check-public-tree
+        name: AI-READI leak gate (check_public_tree.py)
+        entry: python scripts/check_public_tree.py --root .
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+# Never commit AI-READI data or local outputs
+*.parquet
+*.csv
+*.tsv
+*.feather
+*.pkl
+*.ckpt
+outputs/
+Data/
+.venv/
+.pytest_cache/
+dist/

@@ -1,0 +1,11 @@
+# CPU-only torch comes from the PyTorch CPU wheel index.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+numpy==2.4.6
+# Below 3: the vendored ssmcgm/data/aireadi.py uses dt.dayofweek, which pandas 3 deprecates.
+pandas>=2.2,<3
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+pytest==9.2.0
+httpx==0.29.0

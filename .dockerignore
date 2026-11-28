@@ -1,0 +1,10 @@
+# The image copies only what it needs; keep everything else out of the build context.
+.git
+.githooks
+.venv
+.pytest_cache
+**/__pycache__
+dist
+tests
+scripts
+artifacts/golden.npz
