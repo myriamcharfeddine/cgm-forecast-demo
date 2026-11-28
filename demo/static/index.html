@@ -137,7 +137,10 @@
 
       <section class="card chart-card" aria-labelledby="chart-title">
         <h2 class="sr-only" id="chart-title">Glucose history and forecast chart</h2>
-        <div class="legend" id="legend" aria-hidden="true"></div>
+        <div class="chart-top">
+          <div class="legend" id="legend" aria-hidden="true"></div>
+          <span class="hint chart-hint">Double-click the chart to show the whole history</span>
+        </div>
         <div class="chart-wrap">
           <div id="chart"></div>
           <div class="skeleton" id="skeleton" hidden><span></span></div>

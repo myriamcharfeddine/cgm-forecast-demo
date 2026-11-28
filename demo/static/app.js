@@ -162,29 +162,96 @@ function showErrors(messages) {
   for (const msg of messages) { const li = document.createElement("li"); li.textContent = msg; ul.appendChild(li); }
 }
 
-function drawChart(series, res) {
-  const histX = series.values.map((_, i) =>
-    formatWallClock(parseWallClock(series.start).minutes + i * BIN_MIN));
-  const fx = [res.last_observed.timestamp].concat(res.timestamps);
-  const g0 = [res.last_observed.glucose_mgdl];
-  const anchorMin = parseWallClock(res.last_observed.timestamp).minutes;
-  const traces = [
-    { x: histX, y: series.values, name: "Measured glucose", mode: "lines", line: { color: "#2b2f36", width: 1.6 } },
-    { x: fx, y: g0.concat(res.q10), mode: "lines", line: { width: 0 }, showlegend: false, hoverinfo: "skip" },
-    { x: fx, y: g0.concat(res.q90), name: BAND_LABEL[res.input_mode], mode: "lines", fill: "tonexty",
-      fillcolor: "rgba(47,98,163,0.18)", line: { width: 0 } },
-    { x: fx, y: g0.concat(res.q50), name: "Forecast (median)", mode: "lines", line: { color: "#2f62a3", width: 2.4 } },
-    { x: fx, y: g0.concat(res.persistence), name: "Persistence", mode: "lines",
-      line: { color: "#9aa0aa", width: 1.6, dash: "dash" } },
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const MARKER_MINUTES = new Set([15, 30, 45, 60]);
+let lastDrawn = null;      // kept so the chart can be redrawn when the colour scheme changes
+
+function renderLegend(res) {
+  const items = [
+    ["sw-history", "Measured glucose"],
+    ["sw-median", "Forecast (median)"],
+    ["sw-band", BAND_LABEL[res.input_mode]],
+    ["sw-persist", "Persistence (last value carried forward)"],
   ];
+  const box = $("legend");
+  box.innerHTML = "";
+  for (const [cls, text] of items) {
+    const chip = document.createElement("span");
+    chip.className = "legend-chip";
+    chip.innerHTML = `<span class="swatch ${cls}"></span><span></span>`;
+    chip.lastChild.textContent = text;
+    box.appendChild(chip);
+  }
+}
+
+function describeForAssistiveTech(res) {
+  const r = (i) => `${mgdl(res.q50[i])} mg/dL (range ${mgdl(res.q10[i])} to ${mgdl(res.q90[i])})`;
+  $("chart-summary").textContent = `Last reading ${mgdl(res.last_observed.glucose_mgdl)} mg/dL at ` +
+    `${clock(res.last_observed.timestamp)}. Forecast in 15 minutes ${r(2)}, in 30 minutes ${r(5)}, ` +
+    `in 45 minutes ${r(8)}, in 60 minutes ${r(11)}. ${BAND_LABEL[res.input_mode]}.`;
+}
+
+function drawChart(series, res) {
+  lastDrawn = { series, res };
+  const c = { history: cssVar("--history"), accent: cssVar("--accent"), soft: cssVar("--accent-soft"),
+              persist: cssVar("--persistence"), grid: cssVar("--grid"), muted: cssVar("--muted"),
+              zone: cssVar("--forecast-zone"), faint: cssVar("--faint"), surface: cssVar("--surface"),
+              text: cssVar("--text"), border: cssVar("--border") };
+  const startMin = parseWallClock(series.start).minutes;
+  const histX = series.values.map((_, i) => formatWallClock(startMin + i * BIN_MIN));
+  const anchorTs = res.last_observed.timestamp;
+  const anchorMin = parseWallClock(anchorTs).minutes;
+  const last = res.last_observed.glucose_mgdl;
+  const fx = [anchorTs].concat(res.timestamps);
+  const range = res.q10.map((lo, i) => [mgdl(lo), mgdl(res.q90[i])]);
+  const traces = [
+    { x: histX, y: series.values, mode: "lines", line: { color: c.history, width: 1.6 },
+      hovertemplate: "Measured glucose: %{y:.0f} mg/dL<extra></extra>" },
+    { x: fx, y: [last].concat(res.q10), mode: "lines", line: { width: 0 }, hoverinfo: "skip" },
+    { x: fx, y: [last].concat(res.q90), mode: "lines", line: { width: 0 }, fill: "tonexty",
+      fillcolor: c.soft, hoverinfo: "skip" },
+    // Joins the last reading to the first forecast step without a hover entry of its own.
+    { x: fx.slice(0, 2), y: [last, res.q50[0]], mode: "lines", line: { color: c.accent, width: 2.4 }, hoverinfo: "skip" },
+    { x: res.timestamps, y: res.q50, customdata: range, mode: "lines+markers",
+      line: { color: c.accent, width: 2.4 },
+      marker: { color: c.accent, size: res.minutes.map((m) => (MARKER_MINUTES.has(m) ? 7 : 0)) },
+      hovertemplate: "Forecast (median): %{y:.0f} mg/dL<br>80% range: %{customdata[0]} to %{customdata[1]} mg/dL<extra></extra>" },
+    { x: res.timestamps, y: res.persistence, mode: "lines", line: { color: c.persist, width: 1.6, dash: "dash" },
+      hovertemplate: "Persistence (last value carried forward): %{y:.0f} mg/dL<extra></extra>" },
+  ];
+  // Open on the last 6 hours plus the forecast, with a y range fitted to that window.
+  const x0 = Math.max(startMin, anchorMin - 360), x1 = anchorMin + 65;
+  const visible = series.values.filter((v, i) => v !== null && startMin + i * BIN_MIN >= x0)
+    .concat(res.q10, res.q90, [last]);
+  const lo = Math.min(...visible), hi = Math.max(...visible), pad = Math.max(5, (hi - lo) * 0.08);
   const layout = {
-    margin: { t: 10, r: 10, b: 40, l: 55 }, hovermode: "x unified", showlegend: false,
-    xaxis: { type: "date", range: [formatWallClock(Math.max(parseWallClock(series.start).minutes, anchorMin - 360)),
-                                   formatWallClock(anchorMin + 65)] },
-    yaxis: { title: "mg/dL" },
+    margin: { t: 26, r: 12, b: 36, l: 52 }, showlegend: false, hovermode: "x unified",
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+    font: { family: getComputedStyle(document.body).fontFamily, color: c.muted, size: 12 },
+    hoverlabel: { bgcolor: c.surface, bordercolor: c.border, font: { color: c.text, size: 13 } },
+    xaxis: { type: "date", range: [formatWallClock(x0), formatWallClock(x1)], gridcolor: c.grid, zeroline: false,
+             showline: false, tickformat: "%H:%M", hoverformat: "%H:%M, %b %d", fixedrange: false },
+    yaxis: { title: { text: "mg/dL", standoff: 8 }, range: [lo - pad, hi + pad], gridcolor: c.grid,
+             zeroline: false, showline: false, tickformat: "d" },
+    shapes: [
+      { type: "rect", xref: "x", yref: "paper", x0: anchorTs, x1: formatWallClock(x1), y0: 0, y1: 1,
+        fillcolor: c.zone, line: { width: 0 }, layer: "below" },
+      { type: "line", xref: "x", yref: "paper", x0: anchorTs, x1: anchorTs, y0: 0, y1: 1,
+        line: { color: c.faint, width: 1, dash: "dot" } },
+    ],
+    annotations: [
+      { x: anchorTs, y: 1, xref: "x", yref: "paper", yanchor: "bottom", xanchor: "right", text: "Now",
+        showarrow: false, font: { color: c.muted, size: 11 } },
+      { x: formatWallClock(anchorMin + 32), y: 1, xref: "x", yref: "paper", yanchor: "bottom", text: "Forecast",
+        showarrow: false, font: { color: c.muted, size: 11 } },
+    ],
   };
+  const config = { responsive: true, displaylogo: false, modeBarButtons: [["toImage"]], doubleClick: "autosize",
+                   toImageButtonOptions: { filename: "glucose-forecast", scale: 2 } };
   $("chart-empty").hidden = true;
-  Plotly.react("chart", traces, layout, { responsive: true, displaylogo: false });
+  renderLegend(res);
+  describeForAssistiveTech(res);
+  Plotly.react("chart", traces, layout, config);
 }
 
 const mgdl = (v) => Math.round(v);
