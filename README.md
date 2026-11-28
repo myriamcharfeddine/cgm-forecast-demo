@@ -24,6 +24,7 @@ docker run --rm -p 127.0.0.1:8000:8000 cgm-forecast-demo
 ```
 
 Without Docker (Python 3.11):
+
 Mac or Linux:
 ```bash
 python3.11 -m venv .venv
