@@ -35,8 +35,6 @@ artifacts/golden.npz                    <- demo_audit/artifacts/golden.npz
 
 # Demo prototype modules (inference, preprocessing, synthetic traces)
 scripts/demo_proto/__init__.py          <- demo_audit/scripts/demo_proto/__init__.py
-scripts/demo_proto/model_io.py          <- demo_audit/scripts/demo_proto/model_io.py
-scripts/demo_proto/preprocess.py        <- demo_audit/scripts/demo_proto/preprocess.py
 scripts/demo_proto/synthetic.py         <- demo_audit/scripts/demo_proto/synthetic.py
 
 # Checks that use synthetic inputs only

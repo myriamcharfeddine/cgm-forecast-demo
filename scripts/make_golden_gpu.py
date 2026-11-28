@@ -26,6 +26,7 @@ import torch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 
 
 def main():
@@ -39,8 +40,8 @@ def main():
     import ssmcgm.stream.ssm as ssm_mod
     if not ssm_mod._HAS_MAMBA_CHUNK:
         raise SystemExit("BLOCKED: mamba_ssm.mamba_chunk_scan_combined not importable")
-    from demo_proto.model_io import build_model
-    from demo_proto.preprocess import build_model_inputs
+    from demo.model_io import build_model
+    from demo.preprocess import build_model_inputs
     from demo_proto.synthetic import DEFAULT_PROFILE, LABELS, make_trace, random_trace
 
     ck = torch.load(args.ckpt, map_location="cpu", weights_only=True)

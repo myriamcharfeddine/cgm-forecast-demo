@@ -26,9 +26,10 @@ def main():
     args = ap.parse_args()
     sys.path.insert(0, args.ssmcgm_root)
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE.parent))
     import numpy as np
     import torch
-    from demo_proto.model_io import load
+    from demo.model_io import load
 
     g = np.load(args.golden)
     meta = json.loads(str(g["meta"]))

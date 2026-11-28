@@ -23,11 +23,11 @@ HERE = Path(__file__).resolve().parent
 def cold_start(bundle, root):
     code = f"""
 import time, sys; t0=time.perf_counter()
-sys.path.insert(0, {root!r}); sys.path.insert(0, {str(HERE)!r})
+sys.path.insert(0, {root!r}); sys.path.insert(0, {str(HERE)!r}); sys.path.insert(0, {str(HERE.parent)!r})
 import torch
 t_import=time.perf_counter()
-from demo_proto.model_io import load, forecast
-from demo_proto.preprocess import build_model_inputs
+from demo.model_io import load, forecast
+from demo.preprocess import build_model_inputs
 from demo_proto.synthetic import make_trace, DEFAULT_PROFILE
 model, md = load({bundle!r})
 t_load=time.perf_counter()
@@ -51,10 +51,11 @@ def main():
     args = ap.parse_args()
     sys.path.insert(0, args.ssmcgm_root)
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE.parent))
     import numpy as np
     import torch
-    from demo_proto.model_io import forecast, load
-    from demo_proto.preprocess import build_model_inputs
+    from demo.model_io import forecast, load
+    from demo.preprocess import build_model_inputs
     from demo_proto.synthetic import DEFAULT_PROFILE, make_trace
 
     res = {"torch": torch.__version__, "python": sys.version.split()[0], "default_threads": torch.get_num_threads()}

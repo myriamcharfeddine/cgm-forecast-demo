@@ -59,10 +59,11 @@ def main():
     args = ap.parse_args()
     sys.path.insert(0, args.ssmcgm_root)
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE.parent))
     import numpy as np
     import pandas as pd
     import torch
-    from demo_proto import preprocess as pp
+    from demo import preprocess as pp
     from ssmcgm.data.aireadi import (AireadiFeatureSpec, AireadiPreprocessor, AireadiStreamSplit,
                                      infer_or_validate_schema, make_participant_streams, prepare_aireadi_panel)
 

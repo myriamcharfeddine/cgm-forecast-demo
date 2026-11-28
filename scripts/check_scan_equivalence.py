@@ -34,12 +34,13 @@ def main():
     args = ap.parse_args()
     sys.path.insert(0, args.ssmcgm_root)
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE.parent))
     import copy
 
     import numpy as np
     import torch
-    from demo_proto.model_io import forecast, load
-    from demo_proto.preprocess import build_model_inputs
+    from demo.model_io import forecast, load
+    from demo.preprocess import build_model_inputs
     from demo_proto.synthetic import DEFAULT_PROFILE, make_trace, random_trace
 
     model, md = load(args.bundle, scan_mode="chunked")

@@ -34,11 +34,12 @@ def main():
         warnings.simplefilter("error", FutureWarning)
     sys.path.insert(0, args.ssmcgm_root)
     sys.path.insert(0, str(HERE))
+    sys.path.insert(0, str(HERE.parent))
 
     import torch
-    from demo_proto.preprocess import build_model_inputs
+    from demo.preprocess import build_model_inputs
     from demo_proto.synthetic import DEFAULT_PROFILE, make_trace
-    from demo_proto.model_io import build_model
+    from demo.model_io import build_model
 
     torch.set_num_threads(max(1, torch.get_num_threads()))
     ck = torch.load(args.bundle, map_location="cpu", weights_only=True)
