@@ -8,7 +8,9 @@ A small web demo of a 60 minute glucose forecaster from a master's thesis. You p
 
 The forecasting architecture is **SSM-CGM-Stream by Shakson Isaac** (Isaac, Collin and Patel, arXiv:2510.04386), developed at Harvard University. The model code in `vendor/ssmcgm/` is copied unchanged and remains under the Harvard licence in `LICENSE`. See `NOTICE.md`.
 
-![Screenshot placeholder: the page after running the post-meal example](docs/screenshot.png)
+![The demo page with the post-meal example (synthetic data)](docs/screenshot.png)
+
+Also at 1024 px wide (`docs/screenshot_tablet.png`) and 390 px phone width (`docs/screenshot_phone.png`).
 
 ## Quickstart
 
@@ -74,6 +76,8 @@ The response holds `timestamps`, `q10`, `q50`, `q90`, `persistence` (12 values e
 - There is no wearable input and no scenario input. Unknown fields are rejected.
 
 What the service does: it fills every channel other than glucose with its training median (the list comes back as `filled_channels`), interpolates short glucose gaps as in training, scans the history once from the model's static initial state, adds the last observed glucose to the predicted residual, and sorts the three quantiles so that q10 <= q50 <= q90.
+
+Choosing an example runs the forecast straight away. After an upload or a profile edit, press Forecast. The chart opens on the last 6 hours plus the forecast; double-click it to see the whole history. The page never colours or flags any glucose value.
 
 CSV upload in the UI: columns `timestamp,glucose_mgdl`, timestamps on the 5 minute grid. The most recent 24 hours are used by default (6, 12 or 48 can be chosen). Missing rows become nulls.
 

@@ -49,6 +49,9 @@ scripts/check_public_tree.py            <- demo_audit/scripts/check_public_tree.
 scripts/verify_bundle.py                <- (new)
 scripts/make_examples.py                <- (new)
 demo/examples.json                      <- (new)
+docs/screenshot.png                     <- (new)
+docs/screenshot_tablet.png              <- (new)
+docs/screenshot_phone.png               <- (new)
 
 # Leak gate wiring
 .pre-commit-config.yaml                 <- demo_audit/ci/pre-commit-config.yaml
