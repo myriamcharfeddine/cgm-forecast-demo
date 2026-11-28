@@ -1,0 +1,106 @@
+<!doctype html>
+<!--
+  Glucose forecast demo page. The forecasting architecture is SSM-CGM-Stream by
+  Shakson Isaac (Isaac, Collin and Patel, arXiv:2510.04386). Research prototype,
+  not medical advice, never an alert.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glucose Forecast Demo</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"
+          integrity="sha384-cCVCZkAjYNxaYKbM8lsArLznDF/SvMFr1jcZrvOpSTCa0W40ZAdLzHCEulnUa5i7"
+          crossorigin="anonymous"></script>
+</head>
+<body>
+  <header>
+    <h1>Glucose forecast demo</h1>
+    <p class="notice" id="notice">Research forecast from a thesis model. Not medical advice. Not a hypoglycemia alert.</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="data-h">
+      <h2 id="data-h">1. Glucose history</h2>
+      <label for="source">Data</label>
+      <select id="source"></select>
+      <p class="synthetic" id="synthetic-label" hidden></p>
+      <p class="hint" id="example-description"></p>
+
+      <div id="csv-box" hidden>
+        <label for="csv">CSV file with columns <code>timestamp,glucose_mgdl</code> (mg/dL, 5 minute spacing)</label>
+        <input type="file" id="csv" accept=".csv,text/csv">
+        <label for="hours">History to use (the most recent part of the file)</label>
+        <select id="hours">
+          <option value="6">6 hours (minimum)</option>
+          <option value="12">12 hours</option>
+          <option value="24" selected>24 hours (recommended)</option>
+          <option value="48">48 hours (maximum)</option>
+        </select>
+        <p class="hint">Timestamps are read as local wall-clock time. Any UTC offset is ignored.</p>
+        <p class="hint" id="csv-status"></p>
+      </div>
+      <p class="hint">24 hours of history is recommended. The model needs at least 6 hours and uses at most 48.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="profile-h">
+      <h2 id="profile-h">2. Profile</h2>
+      <label class="check"><input type="checkbox" id="use-profile" checked> Use a profile (recommended)</label>
+      <p class="hint">All five fields are needed. A partial profile forecasts worse than none, so it is not accepted.</p>
+      <fieldset id="profile">
+        <legend class="sr-only">Profile fields</legend>
+        <label>Age in years <span class="tag">model input</span>
+          <input type="number" id="participants_age" min="18" max="100" step="1"></label>
+        <label>Body mass index (kg/m&sup2;) <span class="tag">model input</span>
+          <input type="number" id="bmi_baseline" min="12" max="70" step="0.1"></label>
+        <label>HbA1c (%) <span class="tag">model input</span>
+          <input type="number" id="hba1c_percent_baseline" min="3" max="15" step="0.1"></label>
+        <label>Study group <span class="tag">model input</span>
+          <select id="participants_study_group">
+            <option value="healthy">No diabetes</option>
+            <option value="pre_diabetes_lifestyle_controlled">Prediabetes or lifestyle-controlled diabetes</option>
+            <option value="oral_medication_and_or_non_insulin_injectable_medication_controlled">Diabetes on oral or non-insulin injectable medication</option>
+            <option value="insulin_dependent">Diabetes on insulin</option>
+          </select></label>
+        <label>Sex at birth <span class="tag">model input</span>
+          <select id="demo_sex_at_birth">
+            <option value="F">Female</option>
+            <option value="M">Male</option>
+          </select></label>
+      </fieldset>
+    </section>
+
+    <section class="panel">
+      <button id="go" type="button">Forecast</button>
+      <div id="errors" class="errors" role="alert" hidden></div>
+    </section>
+
+    <section class="panel result" aria-labelledby="result-h">
+      <h2 id="result-h">3. Forecast for the next 60 minutes</h2>
+      <div id="filled" class="banner" hidden></div>
+      <ul id="warnings" class="warnings" hidden></ul>
+      <div id="chart" aria-label="Glucose history and forecast chart"></div>
+      <p class="hint" id="meta"></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Model: SSM-CGM-Stream by Shakson Isaac (Isaac, Collin and Patel, arXiv:2510.04386), trained for a
+       master's thesis on AI-READI. 558,898 parameters, running on CPU.</p>
+    <table>
+      <caption>Measured on AI-READI held-out participants (test split, forecast only)</caption>
+      <thead><tr><th>Input mode</th><th>MAE (mg/dL)</th><th>60 min MAE</th><th>80% band coverage</th></tr></thead>
+      <tbody>
+        <tr><td>Glucose only, no profile</td><td>10.61</td><td>15.34</td><td>0.739</td></tr>
+        <tr><td>Glucose + five-field profile</td><td>10.42</td><td>14.95</td><td>0.777</td></tr>
+        <tr><td>Full inputs (all wearables, full profile), for reference only</td><td>10.07</td><td>14.52</td><td>0.792</td></tr>
+        <tr><td>Persistence baseline</td><td>11.71</td><td>17.02</td><td>not applicable</td></tr>
+      </tbody>
+    </table>
+    <p>Research prototype. It does not detect lows: measured hypoglycemia recall is 0.23 overall and 0.04 at
+       60 minutes. Not clinically validated.</p>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

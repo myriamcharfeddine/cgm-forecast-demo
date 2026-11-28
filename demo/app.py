@@ -4,7 +4,8 @@ The forecasting architecture is SSM-CGM-Stream by Shakson Isaac (Isaac, Collin
 and Patel, arXiv:2510.04386). Research prototype, not medical advice, and it
 never raises alerts.
 
-Endpoints: GET /health, GET /v1/schema, GET /v1/examples, POST /v1/forecast.
+Endpoints: GET /health, GET /v1/schema, GET /v1/examples, POST /v1/forecast,
+and the one-page UI at GET / (files in demo/static).
 The model is loaded once at startup. Request bodies are limited to 1 MB. Logs
 hold request counts and latency only, never glucose values.
 
@@ -22,7 +23,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from . import predict
@@ -136,6 +138,14 @@ def _plain_messages(errors) -> list[str]:
 async def on_request_error(request: Request, exc: RequestValidationError):
     log.info("rejected request: %s", sorted({e.get("type", "") for e in exc.errors()}))
     return JSONResponse(status_code=422, content={"detail": _plain_messages(exc.errors())})
+
+
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(HERE / "static" / "index.html")
 
 
 @app.get("/health")
