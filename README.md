@@ -39,6 +39,8 @@ py -3.11 -m venv .venv
 pip install -r requirements.txt
 uvicorn demo.app:app --port 8000
 ```
+
+Open http://localhost:8000. Press Ctrl+C in the terminal to stop. Tests: python -m pytest -q.
 ## API
 
 | Endpoint | What it returns |
