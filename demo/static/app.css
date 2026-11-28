@@ -163,6 +163,15 @@ button.primary:disabled { opacity: 0.6; cursor: progress; }
 .acc-table th, .acc-table td { text-align: left; padding: var(--s2); border-top: 1px solid var(--border); vertical-align: middle; }
 .acc-table thead th { border-top: 0; color: var(--muted); font-weight: 600; font-size: 0.82rem; }
 .acc-table tbody th { font-weight: 500; }
+.acc-table td:nth-child(2) { width: 38%; }
+.mae { display: flex; align-items: center; gap: 12px; }
+.mae-num { width: 3.2em; flex: none; }
+.mae-bar { flex: 1; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; max-width: 260px; }
+.mae-bar span { display: block; height: 100%; background: var(--faint); border-radius: 999px; }
+.acc-table tr.current th, .acc-table tr.current td { background: var(--accent-weak); }
+.acc-table tr.current th { box-shadow: inset 3px 0 0 var(--accent); }
+.acc-table tr.current .mae-bar span { background: var(--accent); }
+#band-note { color: var(--text); background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
 .page-footer { color: var(--muted); font-size: 0.82rem; padding: 0 var(--s1); }
 .page-footer p { margin: 0 0 var(--s2); }
 

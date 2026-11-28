@@ -153,13 +153,150 @@ async function onCsvChosen() {
 
 // ---------------------------------------------------------------- results
 
+// Plain names for the API's field names; the page never shows the raw ones.
+const FIELD_NAMES = {
+  participants_age: "Age", bmi_baseline: "BMI", hba1c_percent_baseline: "HbA1c",
+  participants_study_group: "Study group", demo_sex_at_birth: "Sex at birth",
+};
+const RAW_NAMES = { ...FIELD_NAMES, glucose_mgdl: "the glucose history", interval_minutes: "the interval",
+                    start: "the first timestamp" };
+
+function plainWords(text) {
+  return text.replace(/\b(participants_age|bmi_baseline|hba1c_percent_baseline|participants_study_group|demo_sex_at_birth|glucose_mgdl|interval_minutes)\b/g,
+                      (m) => RAW_NAMES[m]);
+}
+const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function setFieldNote(field, text) {
+  const wrap = $(field).closest(".field");
+  wrap.classList.toggle("has-note", Boolean(text));
+  $(`${field}-msg`).textContent = text || "";
+}
+function clearFieldNotes() { for (const f of PROFILE_FIELDS) setFieldNote(f, ""); }
+
+function boundsText(field) {
+  const el = $(field);
+  return `${FIELD_NAMES[field]} must be between ${el.min} and ${el.max}.`;
+}
+
+// Turn one API error message into {field, text}; field is null for messages about the data.
+function friendlyError(msg) {
+  let m = /^profile\.(\w+) is outside the accepted range/.exec(msg);
+  if (m && FIELD_NAMES[m[1]]) return { field: m[1], text: boundsText(m[1]) };
+  m = /^profile\.(\w+) must be exactly one of/.exec(msg);
+  if (m && FIELD_NAMES[m[1]]) return { field: m[1], text: `Choose one of the listed options for ${FIELD_NAMES[m[1]]}.` };
+  m = /^profile\.(\w+) is missing/.exec(msg);
+  if (m && FIELD_NAMES[m[1]]) return { field: m[1], text: `${FIELD_NAMES[m[1]]} is needed.` };
+  m = /^(glucose_mgdl|start|interval_minutes): (.*)$/.exec(msg);
+  const body = m ? m[2] : msg;
+  return { field: null, text: capitalise(plainWords(body.replace(/^start must/, "The first timestamp must"))) };
+}
+
 function showErrors(messages) {
   const box = $("errors");
+  clearFieldNotes();
+  const general = [];
+  for (const msg of messages) {
+    const e = friendlyError(msg);
+    if (e.field) setFieldNote(e.field, e.text); else general.push(e.text);
+  }
   if (!messages.length) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
-  box.innerHTML = "<strong>The forecast was not run.</strong><ul></ul>";
-  const ul = box.querySelector("ul");
-  for (const msg of messages) { const li = document.createElement("li"); li.textContent = msg; ul.appendChild(li); }
+  box.innerHTML = "<strong>The forecast was not run.</strong>";
+  if (general.length < messages.length) {
+    const p = document.createElement("p"); p.className = "hint"; p.textContent = "Check the profile field marked below it.";
+    box.appendChild(p);
+  }
+  if (general.length) {
+    const ul = document.createElement("ul");
+    for (const t of general) { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); }
+    box.appendChild(ul);
+  }
+}
+
+// Check the five fields in the browser first, with the same bounds as the API.
+function checkProfileFields() {
+  if (!$("use-profile").checked) return true;
+  let ok = true;
+  for (const f of ["participants_age", "bmi_baseline", "hba1c_percent_baseline"]) {
+    const el = $(f), v = Number(el.value);
+    if (el.value === "") { setFieldNote(f, `${FIELD_NAMES[f]} is needed.`); ok = false; }
+    else if (!(v >= Number(el.min) && v <= Number(el.max))) { setFieldNote(f, boundsText(f)); ok = false; }
+  }
+  return ok;
+}
+
+// Warnings that come back with a forecast: field ones go under their field, the rest under the chart.
+function renderWarnings(res) {
+  clearFieldNotes();
+  const general = [];
+  let outside = false;
+  for (const w of res.warnings) {
+    const m = /^(participants_age|bmi_baseline|hba1c_percent_baseline) = /.exec(w);
+    if (m) {
+      outside = true;
+      setFieldNote(m[1], `${FIELD_NAMES[m[1]]} is outside the range the model was trained on, so the forecast may be less reliable.`);
+    } else {
+      general.push(plainWords(w));
+    }
+  }
+  $("band-note").hidden = !general.length;
+  $("band-note").textContent = general.join(" ");
+  return outside;
+}
+
+function renderChips(res, outside) {
+  const box = $("chips");
+  box.innerHTML = "";
+  const add = (text, cls = "") => {
+    const c = document.createElement("span"); c.className = `chip ${cls}`; c.textContent = text; box.appendChild(c);
+  };
+  add(res.input_mode === "glucose_plus_profile" ? "Glucose + profile" : "Glucose only");
+  if (selectedSource() !== "csv") add("Synthetic example");
+  if (outside) add("Input outside training range", "note");
+}
+
+function renderAbout(res) {
+  const src = selectedSource();
+  const ex = examples.find((e) => e.id === src);
+  const rows = [
+    ["Data", ex ? `${ex.title}. ${ex.label}` : "Your CSV upload"],
+    ["Input mode", res.input_mode === "glucose_plus_profile" ? "Glucose + five-field profile" : "Glucose only, no profile"],
+    ["History length", `${res.history_hours} hours`],
+    ["Last reading", `${mgdl(res.last_observed.glucose_mgdl)} mg/dL at ${clock(res.last_observed.timestamp)}`],
+    ["Band", BAND_LABEL[res.input_mode]],
+    ["Model version", res.model_version],
+  ];
+  const dl = $("about-list");
+  dl.innerHTML = "";
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  $("about-channels").textContent = `Only glucose is measured here. ${res.filled_channels.length} other channels ` +
+    "(heart rate, respiratory rate, oxygen saturation, stress, sleep stages, activity and steps, calories, CGM " +
+    "sample count) are filled with typical values from training. To the model this reads as a wearer who sat " +
+    "still all day. The forecast is a research output, not medical advice, and it never raises alerts.";
+  $("about-channel-names").textContent = "Channels filled: " + res.filled_channels.join(", ") + ".";
+}
+
+// Small bars for MAE in the accuracy table, scaled to the largest value in the table.
+function renderAccuracyBars() {
+  const rows = [...document.querySelectorAll(".acc-table tbody tr")];
+  const maes = rows.map((r) => Number(r.cells[1].textContent));
+  const max = Math.max(...maes);
+  rows.forEach((r, i) => {
+    const cell = r.cells[1];
+    const value = cell.textContent;
+    cell.innerHTML = `<span class="mae"><span class="mae-num"></span><span class="mae-bar" aria-hidden="true"><span></span></span></span>`;
+    cell.querySelector(".mae-num").textContent = value;
+    cell.querySelector(".mae-bar span").style.width = `${(maes[i] / max) * 100}%`;
+  });
+}
+
+function highlightMode(mode) {
+  document.querySelectorAll(".acc-table tbody tr").forEach((r) => r.classList.toggle("current", r.dataset.mode === mode));
 }
 
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -274,6 +411,11 @@ let requestId = 0;
 async function onForecast() {
   showErrors([]);
   let series, profile;
+  if (!checkProfileFields()) {
+    $("errors").hidden = false;
+    $("errors").innerHTML = "<strong>The forecast was not run.</strong><p class=\"hint\">Check the profile field marked below it.</p>";
+    return;
+  }
   try { series = currentSeries(); profile = readProfile(); } catch (err) { showErrors([err.message]); return; }
   const body = { start: series.start, interval_minutes: BIN_MIN, glucose_mgdl: series.values };
   if (profile) body.profile = profile;
@@ -292,6 +434,9 @@ async function onForecast() {
     hasResult = true;
     renderTiles(res);
     drawChart(series, res);
+    renderChips(res, renderWarnings(res));
+    renderAbout(res);
+    highlightMode(res.input_mode);
   } catch (err) {
     if (myId === requestId) showErrors(["The forecast service did not answer. Please try again."]);
   } finally {
@@ -304,6 +449,7 @@ async function init() {
   const data = await (await fetch("/v1/examples")).json();
   examples = data.examples;
   renderExamples(data.label);
+  renderAccuracyBars();
   document.querySelectorAll('input[name="source"]').forEach((r) => r.addEventListener("change", onSourceChange));
   $("csv").addEventListener("change", onCsvChosen);
   $("hours").addEventListener("change", onCsvChosen);
