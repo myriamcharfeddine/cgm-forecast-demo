@@ -253,7 +253,60 @@ function renderChips(res, outside) {
   };
   add(res.input_mode === "glucose_plus_profile" ? "Glucose + profile" : "Glucose only");
   if (selectedSource() !== "csv") add("Synthetic example");
+  const pill = document.createElement("button");
+  pill.type = "button";
+  pill.className = "chip chip-btn";
+  pill.id = "wearable-pill";
+  pill.textContent = "Wearable: typical values";
+  pill.setAttribute("aria-controls", "wearable-panel");
+  pill.addEventListener("click", () => setWearableOpen(!wearableOpen));
+  box.appendChild(pill);
   if (outside) add("Input outside training range", "note");
+  setWearableOpen(wearableOpen);
+}
+
+// What fed the forecast: glucose and profile from the user, wearable channels at typical values.
+const CHANNEL_GROUPS = [
+  ["heart_rate_", "Heart rate"], ["respiratory_rate_", "Breathing rate"],
+  ["oxygen_saturation_", "Oxygen saturation"], ["stress_level_", "Stress"], ["sleep_", "Sleep"],
+  ["activity_", "Activity and steps"], ["calories_", "Calories"], ["cgm_count", "CGM sample count (glucose sensor)"],
+];
+let wearableOpen = false;
+
+function setWearableOpen(open) {
+  wearableOpen = open;
+  $("wearable-panel").hidden = !open;
+  for (const id of ["wearable-chip", "wearable-pill"]) {
+    const el = $(id);
+    if (el) el.setAttribute("aria-expanded", String(open));
+  }
+  $("wearable-chip").querySelector(".chev").textContent = open ? "−" : "+";
+}
+
+function renderSources(res) {
+  $("sources").hidden = false;
+  $("profile-source-tag").textContent = res.input_mode === "glucose_plus_profile" ? "Provided by you" : "Not used";
+  const n = res.filled_channels.length;
+  $("wearable-intro").textContent = "The study's wrist device (Garmin Vivosmart 5) records heart rate, breathing rate, " +
+    "oxygen saturation, stress, sleep, steps and calories. This demo does not take that data, so " +
+    `${n} channels use typical training values.`;
+  const dl = $("channel-groups");
+  dl.innerHTML = "";
+  const used = new Set();
+  for (const [prefix, label] of CHANNEL_GROUPS) {
+    const names = res.filled_channels.filter((c) => c.startsWith(prefix) && !used.has(c));
+    if (!names.length) continue;
+    names.forEach((c) => used.add(c));
+    const dt = document.createElement("dt"); dt.textContent = label;
+    const dd = document.createElement("dd"); dd.textContent = names.join(", ");
+    dl.append(dt, dd);
+  }
+  const rest = res.filled_channels.filter((c) => !used.has(c));
+  if (rest.length) {
+    const dt = document.createElement("dt"); dt.textContent = "Other";
+    const dd = document.createElement("dd"); dd.textContent = rest.join(", ");
+    dl.append(dt, dd);
+  }
 }
 
 function renderAbout(res) {
@@ -429,7 +482,7 @@ async function onForecast() {
     if (myId !== requestId) return;
     if (!r.ok) { showErrors(Array.isArray(res.detail) ? res.detail : [String(res.detail)]); return; }
     $("notice").textContent = res.notice;
-    $("channels-line").hidden = false;
+    renderSources(res);
     $("stale").hidden = true;
     hasResult = true;
     renderTiles(res);
@@ -481,6 +534,7 @@ async function init() {
   $("profile").addEventListener("input", markStale);
   $("hours").addEventListener("change", markStale);
   $("go").addEventListener("click", onForecast);
+  $("wearable-chip").addEventListener("click", () => setWearableOpen(!wearableOpen));
   const first = document.querySelector('input[name="source"]');
   first.checked = true;
   updateSummaries();

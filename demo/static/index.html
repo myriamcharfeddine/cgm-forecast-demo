@@ -146,7 +146,20 @@
           <div class="skeleton" id="skeleton" hidden><span></span></div>
           <p class="chart-empty" id="chart-empty">Choose an example to see a forecast.</p>
         </div>
-        <p class="chart-note" id="channels-line" hidden>Only glucose is measured. 38 other channels use typical training values.</p>
+        <div class="sources" id="sources" hidden>
+          <span class="source"><span class="source-name">Glucose sensor</span><span class="tag">Provided by you</span></span>
+          <button type="button" class="source source-btn" id="wearable-chip" aria-expanded="false" aria-controls="wearable-panel">
+            <span class="source-name">Wrist wearable</span><span class="tag">Typical values used</span>
+            <span class="chev" aria-hidden="true">+</span>
+          </button>
+          <span class="source"><span class="source-name">Profile</span><span class="tag" id="profile-source-tag">Provided by you</span></span>
+        </div>
+        <div class="wearable-panel" id="wearable-panel" hidden>
+          <p id="wearable-intro"></p>
+          <dl class="channel-groups" id="channel-groups"></dl>
+          <p>With real wearable data the model reached an MAE of 10.07 mg/dL against 10.34 with glucose only
+             (full profile, test split). Wearables help a little.</p>
+        </div>
         <p class="chart-note" id="band-note" hidden></p>
         <p class="sr-only" id="chart-summary" aria-live="polite"></p>
       </section>
