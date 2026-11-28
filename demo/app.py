@@ -33,7 +33,7 @@ from .schemas import PROFILE_FIELDS, ForecastRequest
 HERE = Path(__file__).resolve().parent
 MAX_BODY_BYTES = 1_000_000
 NOTICE = "Research forecast from a thesis model. Not medical advice. Not a hypoglycemia alert."
-ATTRIBUTION = "SSM-CGM-Stream by Shakson Isaac (Isaac, Collin and Patel, arXiv:2510.04386)."
+ATTRIBUTION = "SSM-CGM-Stream developed and adapted with Shakson Isaac (extension of the paper Isaac, Collin and Patel, arXiv:2510.04386)."
 
 log = logging.getLogger("demo")
 counts: Counter = Counter()
