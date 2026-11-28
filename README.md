@@ -2,13 +2,12 @@
 
 ![CI](https://github.com/myriamcharfeddine/cgm-forecast-demo/actions/workflows/ci.yml/badge.svg)
 
-This repository is private and shared with reviewers only. Do not redistribute it.
 
-A small web demo of a 60 minute glucose forecaster from a master's thesis. You pick a synthetic example or upload a CSV of continuous glucose monitor (CGM) readings, optionally give a five-field profile, and get a forecast band (q10, q50, q90) next to a persistence baseline. A FastAPI service runs the model on CPU from a slim copy of the trained checkpoint, and the whole demo ships as one Docker image.
+A small web demo of a 60 minute glucose forecaster. You pick a synthetic example or upload a CSV of continuous glucose monitor (CGM) readings, optionally give a five-field profile, and get a forecast band (q10, q50, q90) next to a persistence baseline. A FastAPI service runs the model on CPU from a slim copy of the trained checkpoint, and the whole demo ships as one Docker image.
 
 **Research forecast from a thesis model. Not medical advice. Not a hypoglycemia alert.** The demo never raises alerts and does not mark predicted lows.
 
-The forecasting architecture is **SSM-CGM-Stream by Shakson Isaac** (Isaac, Collin and Patel, arXiv:2510.04386), developed at Harvard University. The model code in `vendor/ssmcgm/` is copied unchanged and remains under the Harvard licence in `LICENSE`. See `NOTICE.md`.
+The forecasting architecture is **SSM-CGM-Stream** ( Extension of the work from Isaac, Collin and Patel, arXiv:2510.04386), developed at Harvard University. The model code in `vendor/ssmcgm/` is copied unchanged and remains under the Harvard licence in `LICENSE`. See `NOTICE.md`.
 
 ![The demo page with the post-meal example (synthetic data)](docs/screenshot.png)
 
@@ -110,12 +109,12 @@ The thesis Table 4.1 reports MAE 10.02, 60 min MAE 14.43 and 79.3% coverage. Tho
 - **History under 6 hours is not supported.**
 - **The examples are synthetic.** They show the pipeline, not accuracy.
 - **A profile with only age and study group forecasts worse than no profile**, so partial profiles are not accepted.
-- **Research cohort only.** The model was trained and tested on AI-READI and is not clinically validated.
+- **Research cohort only.** The model was trained and tested on AI-READI.
 - **It does not detect lows.** Measured hypoglycemia recall is 0.23 overall and 0.04 at 60 minutes.
 
 ## Model card
 
-**Model:** SSM-CGM-Stream (Isaac, Collin and Patel, arXiv:2510.04386), the stateful streaming forecaster trained in the thesis on AI-READI, 558,898 parameters. The demo runs a slim bundle (`artifacts/bundle.pt`: weights, feature spec, preprocessing statistics and model config; no optimizer state, no paths) with the pure PyTorch `chunked` scan on CPU.
+**Model:** SSM-CGM-Stream (Isaac), the stateful streaming forecaster trained in the thesis on AI-READI, 558,898 parameters. The demo runs a slim bundle (`artifacts/bundle.pt`: weights, feature spec, preprocessing statistics and model config; no optimizer state, no paths) with the pure PyTorch `chunked` scan on CPU.
 
 **What it does**
 
@@ -124,18 +123,6 @@ The thesis Table 4.1 reports MAE 10.02, 60 min MAE 14.43 and 79.3% coverage. Tho
 - The 80% band is calibrated at the population level: about 79% on held-out data with full inputs, 78% with a profile, and 74% without one (too narrow).
 - It beats persistence overall and at 60 minutes in every mode in the table above. Per-horizon results were measured for full inputs and for glucose only without a profile, and there it beats persistence at every horizon.
 
-**What it does not do**
-
-- It is a passive forecaster only.
-- The meal pathway cannot be identified in AI-READI, which has no meal logs, so no meal scenario is offered and the demo makes no meal-detection claim.
-- The exercise-aware decoder is a separate retrained model and is not part of this demo.
-- Environmental exposure adds no forecasting value.
-- Proxy scenario inputs change the forecast by less than 0.01 mg/dL on average, so this demo does not show them. They are proxy scenarios, not causal effects.
-
-**Numerical checks** (run by `pytest`):
-
-- The standalone preprocessing matches the original pipeline exactly.
-- The CPU scan matches a GPU golden file made with the thesis kernel within 0.05 mg/dL on synthetic inputs. On real data the bound is 0.1 mg/dL.
 
 ## CI
 
@@ -179,4 +166,4 @@ The git hook in `.githooks/` runs it on every commit. Enable it with `git config
 
 ## Attribution
 
-SSM-CGM-Stream is by Shakson Isaac, Yentl Collin and Chirag Patel (Harvard University), arXiv:2510.04386. The demo wraps their architecture for a master's thesis. Licence: `LICENSE` (Harvard, academic and non-commercial research use). Permission record: `NOTICE.md`.
+SSM-CGM Shakson Isaac, Yentl Collin and Chirag Patel (Harvard University), arXiv:2510.04386. Licence: `LICENSE` (Harvard, academic and non-commercial research use). 
