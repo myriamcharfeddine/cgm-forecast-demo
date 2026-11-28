@@ -90,8 +90,9 @@ input[type=number] { font-variant-numeric: tabular-nums; }
 .profile-grid[disabled] { opacity: 0.5; }
 .field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .field.wide { grid-column: 1 / -1; }
-.field label { display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; }
-.field .tag { font-size: 0.65rem; padding: 0 5px; }
+.field label { display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap;
+               font-size: 0.85rem; }
+.field .tag { font-size: 0.62rem; padding: 0 5px; }
 .field-msg { margin: 0; font-size: 0.8rem; color: var(--muted); min-height: 0; }
 .field-msg:empty { display: none; }
 .field.has-note input, .field.has-note select { border-color: var(--accent); }

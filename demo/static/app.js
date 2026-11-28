@@ -126,8 +126,16 @@ function onSourceChange() {
   const src = selectedSource();
   const ex = examples.find((e) => e.id === src);
   $("csv-box").hidden = src !== "csv";
-  if (ex) fillProfile(ex.profile);
+  if (ex) {
+    fillProfile(ex.profile);
+    onForecast();            // an example runs straight away
+  } else {
+    markStale();
+  }
 }
+
+let hasResult = false;
+function markStale() { if (hasResult) $("stale").hidden = false; }
 
 async function onCsvChosen() {
   const file = $("csv").files[0];
@@ -139,6 +147,7 @@ async function onCsvChosen() {
     const h = (csvSeries.values.length * BIN_MIN / 60).toFixed(1);
     $("csv-status").textContent = `Using ${csvSeries.values.length} values (${h} hours) starting ${csvSeries.start}.`;
     showErrors([]);
+    markStale();
   } catch (err) { showErrors([err.message]); }
 }
 
@@ -178,24 +187,50 @@ function drawChart(series, res) {
   Plotly.react("chart", traces, layout, { responsive: true, displaylogo: false });
 }
 
+const mgdl = (v) => Math.round(v);
+const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v);
+const clock = (iso) => iso.slice(11, 16);
+
+function renderTiles(res) {
+  const last = mgdl(res.last_observed.glucose_mgdl);
+  $("t-last").innerHTML = `${last}<small>mg/dL</small>`;
+  $("t-last-sub").textContent = `at ${clock(res.last_observed.timestamp)}`;
+  for (const [id, i] of [["t-30", 5], ["t-60", 11]]) {
+    $(id).innerHTML = `${mgdl(res.q50[i])}<small>mg/dL</small>`;
+    $(`${id}-sub`).textContent = `range ${mgdl(res.q10[i])} to ${mgdl(res.q90[i])}`;
+  }
+  $("t-change").innerHTML = `${signed(mgdl(res.q50[11]) - last)}<small>mg/dL</small>`;
+  $("t-change-sub").textContent = "median minus last reading";
+}
+
+let requestId = 0;
 async function onForecast() {
   showErrors([]);
   let series, profile;
   try { series = currentSeries(); profile = readProfile(); } catch (err) { showErrors([err.message]); return; }
   const body = { start: series.start, interval_minutes: BIN_MIN, glucose_mgdl: series.values };
   if (profile) body.profile = profile;
+  const myId = ++requestId;               // a newer click wins over an older answer
   $("go").disabled = true;
+  const slow = setTimeout(() => { $("skeleton").hidden = false; }, 200);
   try {
     const r = await fetch("/v1/forecast", { method: "POST", headers: { "content-type": "application/json" },
                                              body: JSON.stringify(body) });
     const res = await r.json();
+    if (myId !== requestId) return;
     if (!r.ok) { showErrors(Array.isArray(res.detail) ? res.detail : [String(res.detail)]); return; }
     $("notice").textContent = res.notice;
     $("channels-line").hidden = false;
+    $("stale").hidden = true;
+    hasResult = true;
+    renderTiles(res);
     drawChart(series, res);
   } catch (err) {
-    showErrors(["The forecast service did not answer: " + err.message]);
-  } finally { $("go").disabled = false; }
+    if (myId === requestId) showErrors(["The forecast service did not answer. Please try again."]);
+  } finally {
+    clearTimeout(slow);
+    if (myId === requestId) { $("skeleton").hidden = true; $("go").disabled = false; }
+  }
 }
 
 async function init() {
@@ -205,11 +240,13 @@ async function init() {
   document.querySelectorAll('input[name="source"]').forEach((r) => r.addEventListener("change", onSourceChange));
   $("csv").addEventListener("change", onCsvChosen);
   $("hours").addEventListener("change", onCsvChosen);
-  $("use-profile").addEventListener("change", () => { $("profile").disabled = !$("use-profile").checked; });
+  $("use-profile").addEventListener("change", () => { $("profile").disabled = !$("use-profile").checked; markStale(); });
+  $("profile").addEventListener("input", markStale);
+  $("hours").addEventListener("change", markStale);
   $("go").addEventListener("click", onForecast);
   const first = document.querySelector('input[name="source"]');
   first.checked = true;
-  onSourceChange();
+  onSourceChange();          // show the first example's forecast on arrival
 }
 
 init();
